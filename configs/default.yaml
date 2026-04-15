@@ -1,0 +1,147 @@
+# rl-portfolio-optimization/configs/default.yaml
+# Default configuration for RL Portfolio Optimization
+
+data:
+  # Asset universe: diversified ETFs spanning major asset classes
+  tickers:
+    - SPY    # S&P 500 (US Large Cap)
+    - QQQ    # Nasdaq 100 (US Tech)
+    - IWM    # Russell 2000 (US Small Cap)
+    - EFA    # MSCI EAFE (Intl Developed)
+    - EEM    # MSCI Emerging Markets
+    - AGG    # US Aggregate Bond
+    - TLT    # 20+ Year Treasury
+    - GLD    # Gold
+    - VNQ    # US Real Estate
+    - DBC    # Commodities
+  start_date: "2006-01-01"
+  end_date: "2025-12-31"
+  train_end: "2021-12-31"     # Walk-forward split
+  val_end: "2023-06-30"
+  # Everything after val_end is test
+
+features:
+  lookback_window: 30          # Days of history in state
+  technical_indicators:
+    - rsi_14
+    - macd
+    - macd_signal
+    - bb_width_20
+    - atr_14
+    - sma_cross_20_50          # Binary: SMA20 > SMA50
+    - volume_ratio_20          # Volume / 20-day avg volume
+    - drawdown                 # Current drawdown from peak
+
+environment:
+  initial_cash: 1_000_000
+  turnover_lambda: 2.0          # was 0.5
+  concentration_lambda: 0.5     # was 0.1
+  transaction_cost_pct: 0.0005  # 5 bps proportional
+  transaction_cost_fixed: 0.0   # No fixed cost
+  max_weight: 0.40              # No single asset > 40%
+  min_weight: 0.00              # Allow zero allocation
+  cash_weight: true             # Include cash as an asset
+  rebalance_frequency: 1        # Every step (daily)
+  episode_length: 252           # 1 trading year
+  normalize_reward: true
+
+rewards:
+  # Three reward functions compared
+  functions:
+    - log_return                # Naive baseline
+    - differential_sharpe       # Moody & Saffell (2001)
+    - risk_adjusted             # Custom: return - lambda * dd_penalty - tc_penalty
+  risk_adjusted:
+    lambda_drawdown: 2.0
+    lambda_turnover: 0.5
+
+training:
+  algorithms:
+    - PPO
+    - SAC
+    - TD3
+    - A2C
+  ppo:
+    learning_rate: 0.0003
+    n_steps: 2048
+    batch_size: 64
+    n_epochs: 10
+    gamma: 0.99
+    gae_lambda: 0.95
+    clip_range: 0.2
+    ent_coef: 0.01
+    vf_coef: 0.5
+    max_grad_norm: 0.5
+    total_timesteps: 500_000
+    policy: "MlpPolicy"
+    policy_kwargs:
+      net_arch:
+        pi: [256, 256]
+        vf: [256, 256]
+  sac:
+    learning_rate: 0.0003
+    buffer_size: 100_000
+    batch_size: 256
+    gamma: 0.99
+    tau: 0.005
+    ent_coef: "auto"
+    total_timesteps: 500_000
+    policy: "MlpPolicy"
+    policy_kwargs:
+      net_arch: [256, 256]
+  td3:
+    learning_rate: 0.0003
+    buffer_size: 100_000
+    batch_size: 256
+    gamma: 0.99
+    tau: 0.005
+    total_timesteps: 500_000
+    policy: "MlpPolicy"
+    policy_kwargs:
+      net_arch: [256, 256]
+  a2c:
+    learning_rate: 0.0007
+    n_steps: 5
+    gamma: 0.99
+    gae_lambda: 0.95
+    ent_coef: 0.01
+    vf_coef: 0.5
+    total_timesteps: 500_000
+    policy: "MlpPolicy"
+    policy_kwargs:
+      net_arch:
+        pi: [256, 256]
+        vf: [256, 256]
+
+optuna:
+  n_trials: 100
+  metric: "sharpe_ratio"
+  search_space:
+    learning_rate: [0.00001, 0.01]
+    gamma: [0.95, 0.999]
+    n_steps: [512, 4096]          # PPO/A2C only
+    batch_size: [32, 512]
+    ent_coef: [0.0001, 0.1]
+    net_arch_size: [64, 512]
+    n_layers: [1, 3]
+
+evaluation:
+  metrics:
+    - annualized_return
+    - annualized_volatility
+    - sharpe_ratio
+    - sortino_ratio
+    - max_drawdown
+    - calmar_ratio
+    - turnover
+    - total_transaction_costs
+    - win_rate
+    - avg_holding_period
+  bootstrap_samples: 1000
+  confidence_level: 0.95
+  regime_indicator: "sma_200"   # S&P 500 200-day MA for regime detection
+
+wandb:
+  project: "rl-portfolio-optimization"
+  entity: null                  # Set to your wandb username
+  log_frequency: 100

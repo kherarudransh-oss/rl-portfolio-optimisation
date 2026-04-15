@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Model checkpoints and training artifacts (large, reproducible)
+*.zip
+*.pt
+*.pth
+results/*/tb_logs/
+results/*_final
+results/*_final.*
+results/best_model.*
+results/optuna_trial_*/
+events.out.tfevents.*
+
+# Data (downloaded at runtime via yfinance)
+data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# W&B
+wandb/
+
+# Logs
+*.log
